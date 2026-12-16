@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // voiceover: narrated screen-recorded tutorials of any website, in your own voice.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 import { prepareSilent, prepareSystemVoice, prepareTakes } from '../src/audio.mjs';
 import { buildVideo } from '../src/build.mjs';
 import { PLAN_TEMPLATE, STEP_VERBS, loadPlan, projectPaths } from '../src/plan.mjs';
@@ -61,7 +61,7 @@ const needDir = (dir) => {
   if (!dir) throw new UserError('Which project folder? For example: voiceover make ./my-tutorial');
   return dir;
 };
-const rel = (p) => relative(process.cwd(), p) || '.';
+const rel = (p) => { const r = relative(process.cwd(), p); return !r ? '.' : r.startsWith('..') || isAbsolute(r) ? p : r; };
 
 async function doctor() {
   let ok = true;

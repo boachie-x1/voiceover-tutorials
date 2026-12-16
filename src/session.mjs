@@ -54,7 +54,7 @@ export async function filmTutorial(plan, paths, { log = () => {} } = {}) {
   const unset = envNames(plan).filter((n) => process.env[n] === undefined);
   if (unset.length) throw new UserError(`Set these environment variables first (the plan reads them): ${unset.join(', ')}`);
 
-  const cards = writeCards(plan, paths.cards, manifest.mode);
+  const cards = writeCards(plan, paths.cards);
   rmSync(paths.run, { recursive: true, force: true });
   mkdirSync(paths.run, { recursive: true });
   const { width, height } = plan.viewport;

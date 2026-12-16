@@ -1,8 +1,8 @@
 // Studio3D: a small WebGL renderer for voiceover-tutorials' pages. No libraries.
 // Scenes:
-//   'mic'      a studio microphone that glows and pulses with the voice level
+//   'mic'      a studio microphone whose LED shows the state and the voice level
 //   'carousel' a ring of images (video stills) that turns, and can be dragged or clicked
-// Usage: const s = Studio3D.create(canvas, { scene, accent: '#ff5a1f', glow: 0..1, images, onPick, onFront });
+// Usage: const s = Studio3D.create(canvas, { scene, accent: '#ff5a1f', images, onPick, onFront });
 //        s.setLevel(0..1); s.setState('idle' | 'recording' | 'saved'); s.focus(index); s.destroy();
 // Returns null when WebGL is unavailable, so callers can keep a plain fallback.
 (function () {
@@ -73,24 +73,6 @@
     const t = from + ((to - from) * k) / steps;
     return [cx + r * Math.cos(t), cy + r * Math.sin(t)];
   });
-  function torus(R, r, seg = 96, side = 20) {
-    const p = [], n = [], uv = [], idx = [];
-    for (let i = 0; i <= seg; i++) {
-      const u = (i / seg) * Math.PI * 2;
-      for (let j = 0; j <= side; j++) {
-        const v = (j / side) * Math.PI * 2;
-        const cx = Math.cos(u), sx = Math.sin(u), cv = Math.cos(v), sv = Math.sin(v);
-        p.push((R + r * cv) * cx, r * sv, (R + r * cv) * sx);
-        n.push(cv * cx, sv, cv * sx);
-        uv.push(i / seg, j / side);
-      }
-    }
-    for (let i = 0; i < seg; i++) for (let j = 0; j < side; j++) {
-      const a = i * (side + 1) + j, b = a + side + 1;
-      idx.push(a, b, a + 1, a + 1, b, b + 1);
-    }
-    return { p, n, uv, idx };
-  }
   const quad = () => ({ p: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], uv: [0, 1, 1, 1, 1, 0, 0, 0], idx: [0, 1, 2, 0, 2, 3] });
   const sphere = (r, seg = 32) => lathe(arc(0, 0, r, -Math.PI / 2, Math.PI / 2, seg / 2), seg);
 
@@ -106,15 +88,14 @@ void main() {
   const FS = `
 precision highp float;
 varying vec3 vP, vN; varying vec2 vUV;
-uniform vec3 uColor, uCam, uAccent, uGlow; uniform float uMetal, uRough, uMode, uEmit, uAlpha, uLevel, uTime;
+uniform vec3 uColor, uCam; uniform float uMetal, uRough, uMode, uEmit, uAlpha, uLevel, uTime;
 uniform sampler2D uTex;
 vec3 tone(vec3 c) { return (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); }
 vec3 env(vec3 r) {
-  // a studio: dark floor, soft ceiling, two long softboxes, a hint of the accent colour
+  // a studio: dark floor, soft ceiling, two long softboxes
   vec3 c = mix(vec3(0.015, 0.015, 0.02), vec3(0.32, 0.32, 0.36), smoothstep(-0.3, 0.9, r.y));
   c += vec3(2.2) * smoothstep(0.86, 0.95, r.x) * smoothstep(-0.2, 0.4, r.y);
   c += vec3(1.1) * smoothstep(0.90, 0.97, -r.z) * smoothstep(0.0, 0.6, r.y);
-  c += uAccent * 0.22 * smoothstep(0.75, 1.0, -r.x);
   return c;
 }
 vec3 lit(vec3 base, float metal, float rough, vec3 N, vec3 V) {
@@ -126,20 +107,20 @@ vec3 lit(vec3 base, float metal, float rough, vec3 N, vec3 V) {
   vec3 F0 = mix(vec3(0.04), base, metal);
   vec3 spec = (F0 + (1.0 - F0) * fres) * (s1 + env(reflect(-V, N)) * (1.0 - rough * 0.85));
   vec3 amb = mix(vec3(0.03, 0.03, 0.04), vec3(0.16, 0.16, 0.19), N.y * 0.5 + 0.5);
-  vec3 diff = base * (1.0 - metal) * (amb + d1 * 1.1 + d2 * 0.35 * uAccent);
-  return diff + spec + uAccent * fres * 0.16;
+  vec3 diff = base * (1.0 - metal) * (amb + d1 * 1.1 + d2 * 0.3);
+  return diff + spec;
 }
 void main() {
   vec3 N = normalize(vN), V = normalize(uCam - vP);
   vec3 col; float a = uAlpha;
   if (uMode < 0.5) {                                     // lit surface
     col = lit(uColor, uMetal, uRough, N, V);
-  } else if (uMode < 1.5) {                              // microphone grille: woven wire over a dark, glowing capsule
+  } else if (uMode < 1.5) {                              // microphone grille: woven wire over a dark capsule
     float gu = abs(fract(vUV.x * 90.0) - 0.5), gv = abs(fract(vUV.y * 34.0) - 0.5);
     float wire = smoothstep(0.30, 0.42, max(gu, gv));
-    vec3 hole = uGlow * (0.06 + uLevel * 1.8) + vec3(0.01);
+    vec3 hole = vec3(0.012);
     col = mix(hole, lit(uColor, 1.0, 0.32, N, V), wire);
-  } else if (uMode < 2.5) {                              // glow: halo rings, the LED
+  } else if (uMode < 2.5) {                              // the LED
     float fres = pow(1.0 - abs(dot(N, V)), 1.5);
     col = uColor * uEmit * (0.55 + fres);
     a *= 0.35 + 0.65 * fres;
@@ -151,8 +132,7 @@ void main() {
     if (length(k) > 1.0) discard;
     vec3 t = pow(texture2D(uTex, vUV).rgb, vec3(2.2));
     float edge = max(smoothstep(0.93, 1.0, q.x), smoothstep(0.88, 1.0, q.y));
-    col = mix(t * (0.25 + 0.75 * uEmit), mix(uAccent, vec3(1.0), 0.35) * 1.4, edge * smoothstep(0.9, 1.0, uEmit));
-    col += vec3(0.25) * pow(1.0 - abs(dot(N, V)), 3.0);
+    col = mix(t * (0.3 + 0.7 * uEmit), vec3(0.2), edge * 0.6);
   }
   gl_FragColor = vec4(pow(tone(col), vec3(1.0 / 2.2)), a);
 }`;
@@ -177,7 +157,7 @@ void main() {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
     gl.useProgram(prog);
     const U = {};
-    for (const name of ['uModel', 'uVP', 'uColor', 'uCam', 'uAccent', 'uGlow', 'uMetal', 'uRough', 'uMode', 'uEmit', 'uAlpha', 'uLevel', 'uTime', 'uTex']) U[name] = gl.getUniformLocation(prog, name);
+    for (const name of ['uModel', 'uVP', 'uColor', 'uCam', 'uMetal', 'uRough', 'uMode', 'uEmit', 'uAlpha', 'uLevel', 'uTime', 'uTex']) U[name] = gl.getUniformLocation(prog, name);
     const A = { aP: gl.getAttribLocation(prog, 'aP'), aN: gl.getAttribLocation(prog, 'aN'), aUV: gl.getAttribLocation(prog, 'aUV') };
     const ext = gl.getExtension('OES_element_index_uint');
 
@@ -202,7 +182,7 @@ void main() {
       gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0);
     };
 
-    let level = 0, target = Math.max(0, Math.min(1, opts.glow || 0)), stateName = 'idle', raf = 0, alive = true;
+    let level = 0, target = 0, stateName = 'idle', raf = 0, alive = true;
     const t0 = performance.now();
     let drag = null, spin = 0, spinV = 0, focusTo = null, carouselR = 2.4;
 
@@ -214,41 +194,31 @@ void main() {
       const band = upload(lathe([[0.44, 0.38], [0.52, 0.42], [0.53, 0.5], [0.52, 0.58], [0.44, 0.6]], 72));
       const body = upload(lathe([[0.001, -1.05], ...arc(0, -0.95, 0.1, -Math.PI / 2, 0, 6).map(([r, y]) => [r + 0.2, y]), [0.31, -0.8], [0.36, 0.0], [0.42, 0.38]], 72));
       const led = upload(sphere(0.045, 20));
-      const ring = upload(torus(0.86, 0.012));
       const floor = upload(quad());
       const steel = hex('#c9ccd3'), graphite = hex('#3b3d46');
       const colours = { idle: accent, recording: hex('#ff3b3b'), saved: hex('#38d27a') };
       let ledCol = accent;
       render = (t) => {
-        const breathe = reduce ? 0 : Math.sin(t * 1.4) * 0.5 + 0.5;
-        const turn = reduce ? 0.35 : t * 0.35 + Math.sin(t * 0.5) * 0.25;
-        const bob = reduce ? 0 : Math.sin(t * 1.1) * 0.035;
-        const pulse = 1 + level * 0.06;
-        const tilt = -0.12 + Math.sin(t * 0.7) * (reduce ? 0 : 0.03);
+        const turn = reduce ? 0.35 : 0.35 + Math.sin(t * 0.25) * 0.5;
+        const bob = 0;
+        const pulse = 1;
+        const tilt = -0.12;
         ledCol = mix(ledCol, colours[stateName] || accent, 0.08);
         gl.uniform1f(U.uLevel, level);
-        gl.uniform3fv(U.uGlow, ledCol);
         // floor shadow first (transparent, no depth write)
         gl.depthMask(false);
         draw(floor, M.model([0, -1.16, 0], 0, -Math.PI / 2, 0, [0.9 - bob, 0.9 - bob, 1]), { mode: 3, alpha: 1 });
         gl.depthMask(true);
         const base = (y = 0) => M.model([0, y + bob, 0], turn, tilt, 0, pulse);
         draw(body, base(), { color: graphite, metal: 0.45, rough: 0.3 });
-        draw(band, base(), { color: mix(steel, accent, 0.3), metal: 1, rough: 0.2 });
+        draw(band, base(), { color: steel, metal: 1, rough: 0.25 });
         draw(head, base(), { mode: 1, color: steel });
         // the LED on the front of the body
         const fx = Math.sin(turn) * 0.37, fz = Math.cos(turn) * 0.37;
-        const ledOn = stateName === 'recording' ? 0.7 + 0.3 * Math.sin(t * 8) : 0.85;
+        const ledOn = stateName === 'recording' ? 0.75 + level * 0.6 : 0.6;
         gl.depthMask(false);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
         draw(led, M.model([fx, -0.05 + bob, fz], 0, 0, 0, 1), { mode: 2, color: ledCol, emit: 2.4 * ledOn, alpha: 1 });
-        // halo rings: they spread and brighten with the voice
-        for (let k = 0; k < 3; k++) {
-          const phase = (t * 0.45 + k / 3) % 1;
-          const grow = reduce ? 0.9 + k * 0.1 : 0.78 + phase * 0.4 + level * 0.15;
-          const fade = reduce ? 0.35 : (1 - phase) * (0.25 + level * 1.3 + (stateName === 'recording' ? 0.3 : 0) + breathe * 0.1);
-          draw(ring, M.model([0, 0.62 + bob, 0], Math.sin(t * 0.4 + k) * 0.35, Math.PI / 2 - 0.22, 0.2 * k, grow), { mode: 2, color: ledCol, emit: 1.6, alpha: Math.min(1, fade) });
-        }
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(true);
       };
@@ -302,15 +272,6 @@ void main() {
           const m = M.model([Math.sin(a) * R, lift, Math.cos(a) * R], a, 0, 0, [1.2, 0.675, 1]);
           draw(card, m, { mode: 4, tex: texs[i], emit: Math.max(0.15, facing), alpha: 1 });
         });
-        // mirrored on the floor, faintly
-        gl.depthMask(false);
-        images.forEach((_, i) => {
-          const a = i * step + spin;
-          if (Math.cos(a) < -0.1) return;
-          const m = M.model([Math.sin(a) * R, -1.44, Math.cos(a) * R], a, 0, 0, [1.2, -0.675, 1]);
-          draw(card, m, { mode: 4, tex: texs[i], emit: Math.max(0.15, Math.cos(a)) * 0.18, alpha: 0.18 });
-        });
-        gl.depthMask(true);
       };
       // drag to spin, tap to pick the front card
       let moved = 0;
@@ -353,7 +314,6 @@ void main() {
       const vp = M.mul(M.persp(carousel ? 0.62 : 0.56, aspect, 0.1, 50), M.look(eye, at, [0, 1, 0]));
       gl.uniformMatrix4fv(U.uVP, false, vp);
       gl.uniform3fv(U.uCam, eye);
-      gl.uniform3fv(U.uAccent, accent);
       gl.uniform1f(U.uTime, t);
       render(t);
       raf = requestAnimationFrame(frame);

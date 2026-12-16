@@ -8,7 +8,7 @@ There are four voice options:
 
 | Mode | You get |
 |---|---|
-| `phone` | Your voice, recorded line by line on your phone over Wi-Fi. A phone microphone usually sounds better than a laptop's. |
+| `phone` | Your voice, recorded line by line on your phone: scan a QR code, over Wi-Fi or your phone's own hotspot. A phone microphone usually sounds better than a laptop's. |
 | `computer` | Your voice, recorded with this computer's microphone. |
 | `system` | The computer's built-in voice: Windows speech, macOS `say`, or espeak-ng on Linux. |
 | `silent` | No narration; each caption stays up long enough to read. |
@@ -93,20 +93,48 @@ The plan format is documented in [reference/plan.md](reference/plan.md). A small
 
 ## Recording on your phone
 
-`voiceover voice <dir> --mode phone` starts a small recorder on your computer and prints a link. Open it on your phone, which must be on the same Wi-Fi.
+`voiceover voice <dir> --mode phone` starts a small recorder on your computer and shows a **QR code** and a link. Scan the code with your phone's camera.
 
 - Phones only allow the microphone on secure (HTTPS) pages, so the recorder makes its own certificate for this session. Your phone will warn that the connection is not private. That is expected on your own network:
   - Chrome: **Advanced → Proceed**.
   - Safari: **Show Details → visit this website**.
-- Tap **Record**, read the line, tap **Stop**, and play it back. Redo any line as often as you like.
+
+  The terminal says when the phone has reached the computer, including when it is waiting at this warning.
+- Tap **Record**, read the line, tap **Stop**, and play it back. Redo any line as often as you like. The page moves on to the next line by itself.
+- Already recorded a line in a voice-memo app? Tap **Use a file** on that line.
 - If a sentence doesn't sound natural, edit its words on the page before recording. The new wording is used for the subtitle.
+- If the connection drops, keep the page open. Takes wait on the phone ("waiting to save") and save themselves when the computer is back.
 - Tap **I'm done** when every line has a take.
 
-Each take is trimmed, cleaned of rumble and clipping, and levelled. Takes are kept in `<dir>/voice/`. If you change the steps later, run `voiceover make` again without recording anything. If you change one line, run the recorder again: lines you've already recorded keep their takes.
+Each take is trimmed, cleaned of rumble and clipping, and levelled. Takes are kept in `<dir>/voice/`. If you change the steps later, run `voiceover make` again without recording anything. If you change one line, run the recorder again: lines you've already recorded keep their takes. Ctrl+C stops the recorder at any time and keeps what you've recorded.
 
-The recorder only accepts requests that carry the random key in its link. It accepts audio files only, for the lines in your plan, and it stops when you finish. Use it on a network you trust, such as your home or office Wi-Fi.
+### Which network?
 
-If your computer's firewall asks whether Node.js may accept connections, allow it on **private** networks.
+The phone and the computer only need to be on the same network. Either of these works:
+
+- **The same Wi-Fi**, at home or in the office.
+- **Your phone's hotspot.** Turn on the hotspot, connect the computer to it, then start the recorder. No other Wi-Fi is needed, and the recordings go straight from the phone to the computer, so they use no mobile data. If you switch networks while the recorder is running, it notices and shows a new QR code.
+
+On Windows, `voiceover doctor` and the recorder check the two settings that usually block phones, and tell you what to change:
+
+- **The network is set to Public.** Windows often marks a new network, such as a phone hotspot, as *Public*, and blocks incoming connections there. For your own hotspot or home Wi-Fi, set it to *Private*: Settings → Network & internet → Wi-Fi → (the network) → Private network.
+- **Node.js isn't allowed through the firewall.** The first time, Windows asks whether Node.js may accept connections: tick *Private networks* and click Allow.
+
+Guest and public Wi-Fi (hotels, cafés, some offices) often stop devices seeing each other, and so do VPNs. Use your phone's hotspot there instead. If nothing has connected after a minute, the recorder prints a checklist.
+
+### No connection? Use voice memos
+
+You don't need the recorder page at all:
+
+1. Record each line with any voice-memo app.
+2. Copy the files into `<dir>/voice/`, named by line number (`1.m4a`, `2.m4a`, `03 sign in.mp3`, …) or by line id (`intro.m4a`).
+3. Run `voiceover voice <dir> --mode takes`.
+
+Most audio types work: m4a, mp3, wav, aac, ogg, opus, flac, amr, 3gp, caf and webm. If any line is missing, the command lists the file names it expects.
+
+### Privacy
+
+The recorder only accepts requests that carry the random key in its link. It accepts audio only, for the lines in your plan, and it stops when you finish. Nothing leaves your network. Use it on a network you trust, such as your home or office Wi-Fi or your own hotspot.
 
 ## Commands
 
@@ -115,6 +143,7 @@ voiceover doctor                 check this computer
 voiceover init <dir>             start a project
 voiceover check <dir>            validate plan.json
 voiceover voice <dir> --mode m   phone | computer | takes | system | silent
+                                 (takes: voice-memo files already in <dir>/voice)
 voiceover voices                 list computer voices (use with --voice "Name")
 voiceover film <dir>             film the plan
 voiceover build <dir>            make the MP4 (--no-burn: switchable subtitles)
@@ -139,7 +168,7 @@ voiceover clean <dir>            delete working files
 
 ## Status
 
-Fully tested on Windows 11 with Chrome and ffmpeg 9. The code paths for macOS (`say`, Homebrew) and Linux (espeak-ng, apt) are written but have not been run on those systems yet. Bug reports are welcome.
+Tested on Windows 11 with Chrome and ffmpeg 9. The recording page is tested in Chrome with a simulated phone and microphone, and an earlier version was used from a real Android phone over home Wi-Fi. Not yet tried on real hardware: recording over a phone's hotspot (the network switch is covered by tests, the real thing isn't), and macOS (`say`, Homebrew) and Linux (espeak-ng, apt), whose code paths are written but have not been run. Bug reports are welcome.
 
 ```sh
 npm test     # unit tests, plus a full film-and-build of the demo when Chrome and ffmpeg are present

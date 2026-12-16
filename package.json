@@ -1,6 +1,6 @@
 {
   "name": "voiceover-tutorials",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Narrated, screen-recorded tutorials of any website, in your own voice. Record each line on your phone; the browser is filmed to your timing.",
   "type": "module",
   "bin": {

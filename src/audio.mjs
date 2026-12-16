@@ -2,7 +2,7 @@
 // per line plus a manifest with each line's length. Recording and building read the manifest.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readTexts, takeFile } from './recorder.mjs';
+import { matchTakes, readTexts } from './takes.mjs';
 import { probeDuration, requireFfmpeg } from './tools.mjs';
 import { synthesize } from './tts.mjs';
 import { UserError, run } from './util.mjs';
@@ -45,14 +45,23 @@ function save(paths, manifest) {
 /** Your own recorded takes (phone or computer). */
 export async function prepareTakes(plan, paths, { onWarn = () => {} } = {}) {
   const { ffmpeg, ffprobe } = requireFfmpeg();
-  const missing = plan.lines.filter((l) => !takeFile(paths.takes, l.id)).map((l) => l.id);
-  if (missing.length) throw new UserError(`These lines have no recording yet: ${missing.join(', ')}. Run the recorder again; it keeps the takes you already made.`);
+  const { byId, conflicts, unused } = matchTakes(paths.takes, plan.lines);
+  if (conflicts.length) throw new UserError(conflicts.join('\n'));
+  const missing = plan.lines.map((l, i) => ({ l, n: i + 1 })).filter(({ l }) => !byId[l.id]);
+  if (missing.length) {
+    throw new UserError([
+      `${missing.length} of ${plan.lines.length} lines have no recording yet in ${paths.takes}:`,
+      ...missing.map(({ l, n }) => `  ${n}. ${l.id}  →  name the file "${l.id}.m4a" or "${n}.m4a" (any audio type)`),
+      ...(unused.length ? [`These audio files match no line: ${unused.join(', ')}`] : []),
+      'Or run the recorder again: it keeps the takes you already made.',
+    ].join('\n'));
+  }
   fresh(paths);
   const texts = readTexts(paths.takes);
   const clips = {};
   for (const line of plan.lines) {
     const out = join(paths.audio, `${line.id}.wav`);
-    await cleanTo(ffmpeg, join(paths.takes, takeFile(paths.takes, line.id)), out, CLEAN_TAKE);
+    await cleanTo(ffmpeg, join(paths.takes, byId[line.id]), out, CLEAN_TAKE);
     const dur = await probeDuration(ffprobe, out);
     if (dur < 0.6) throw new UserError(`The take for "${line.id}" is silent after trimming. Record it again.`);
     const mean = await loudness(ffmpeg, out);

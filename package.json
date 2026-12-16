@@ -1,0 +1,40 @@
+{
+  "name": "voiceover-tutorials",
+  "version": "1.0.0",
+  "description": "Narrated, screen-recorded tutorials of any website, in your own voice. Record each line on your phone; the browser is filmed to your timing.",
+  "type": "module",
+  "bin": {
+    "voiceover": "bin/voiceover.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "SKILL.md",
+    "reference/"
+  ],
+  "engines": {
+    "node": ">=22.4"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:e2e": "node --test test/e2e.test.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "keywords": [
+    "tutorial",
+    "screen-recording",
+    "voiceover",
+    "narration",
+    "walkthrough",
+    "claude-code",
+    "agent-skill"
+  ],
+  "author": "boachie-x1",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/boachie-x1/voiceover-tutorials.git"
+  },
+  "homepage": "https://github.com/boachie-x1/voiceover-tutorials#readme",
+  "bugs": "https://github.com/boachie-x1/voiceover-tutorials/issues"
+}

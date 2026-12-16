@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Notes (demo)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #f4f2ee; color: #1d1d1f; }
+  header { display: flex; align-items: center; gap: 12px; padding: 18px 40px; background: #fff; border-bottom: 1px solid #e6e3dd; }
+  header b { font-size: 22px; }
+  header .who { margin-left: auto; color: #6b6b70; }
+  main { max-width: 1100px; margin: 40px auto; padding: 0 40px; }
+  .login { max-width: 420px; margin: 12vh auto; background: #fff; border-radius: 20px; padding: 36px; box-shadow: 0 10px 40px rgba(0,0,0,.08); }
+  h1 { margin: 0 0 22px; font-size: 30px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input, select { width: 100%; font: inherit; padding: 12px 14px; border: 1px solid #d6d3cc; border-radius: 12px; background: #fff; }
+  button { font: 600 17px system-ui, sans-serif; padding: 12px 20px; border-radius: 12px; border: 0; background: #2b59ff; color: #fff; cursor: pointer; }
+  button.ghost { background: transparent; color: #1d1d1f; border: 1px solid #d6d3cc; }
+  .login button { width: 100%; margin-top: 22px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; list-style: none; padding: 0; margin: 0; }
+  .note { border-radius: 18px; padding: 22px; min-height: 140px; font-weight: 600; font-size: 20px; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+  .note small { display: block; font-weight: 400; font-size: 14px; color: #55555a; margin-top: 10px; }
+  .yellow { background: #fff3b0; } .blue { background: #cfe3ff; } .green { background: #cdeccf; }
+  dialog { border: 0; border-radius: 20px; padding: 30px; width: 480px; box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(20,20,30,.35); }
+  .actions { display: flex; gap: 10px; margin-top: 24px; }
+  .toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: #1d1d1f; color: #fff; padding: 12px 22px; border-radius: 999px; opacity: 0; transition: opacity .3s; }
+  .toast.show { opacity: 1; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<section class="login" id="login">
+  <h1>Sign in to Pocket Notes</h1>
+  <form id="login-form">
+    <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="off" required>
+    <label for="password">Password</label><input id="password" name="password" type="password" required>
+    <button type="submit">Sign in</button>
+  </form>
+</section>
+<div id="app" hidden>
+  <header><b>Pocket Notes</b><span class="who" id="who"></span></header>
+  <main>
+    <div class="bar"><h1>Your notes</h1><button type="button" id="new">New note</button></div>
+    <ul class="notes" id="notes">
+      <li class="note yellow">Call the supplier<small>Today</small></li>
+      <li class="note blue">Team lunch on Friday<small>Yesterday</small></li>
+      <li class="note green">Renew the domain<small>Last week</small></li>
+    </ul>
+  </main>
+</div>
+<dialog id="dialog">
+  <form method="dialog" id="note-form">
+    <h1>New note</h1>
+    <label for="title">Title</label><input id="title" name="title" required>
+    <label for="colour">Colour</label>
+    <select id="colour" name="colour"><option value="yellow">Yellow</option><option value="blue">Blue</option><option value="green">Green</option></select>
+    <div class="actions"><button type="submit" value="save">Save</button><button type="button" class="ghost" id="cancel">Cancel</button></div>
+  </form>
+</dialog>
+<p class="toast" id="toast" role="status"></p>
+<script>
+  const $ = (id) => document.getElementById(id);
+  $('login-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    $('who').textContent = $('email').value;
+    $('login').hidden = true;
+    $('app').hidden = false;
+  });
+  $('new').addEventListener('click', () => { $('note-form').reset(); $('dialog').showModal(); });
+  $('cancel').addEventListener('click', () => $('dialog').close());
+  $('note-form').addEventListener('submit', () => {
+    const li = document.createElement('li');
+    li.className = `note ${$('colour').value}`;
+    li.textContent = $('title').value;
+    const when = document.createElement('small');
+    when.textContent = 'Just now';
+    li.append(when);
+    $('notes').prepend(li);
+    $('toast').textContent = 'Note saved';
+    $('toast').classList.add('show');
+    setTimeout(() => $('toast').classList.remove('show'), 2500);
+  });
+</script>
+</body>
+</html>

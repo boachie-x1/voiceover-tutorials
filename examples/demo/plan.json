@@ -1,0 +1,60 @@
+{
+  "title": "Pocket Notes in a minute",
+  "subtitle": "Sign in and add your first note.",
+  "brand": { "name": "Pocket Notes", "color": "#2b59ff" },
+  "viewport": { "width": 1920, "height": 1080 },
+  "lines": [
+    {
+      "id": "intro",
+      "card": "title",
+      "text": "Welcome to Pocket Notes. In one minute you'll sign in and add your first note."
+    },
+    {
+      "id": "signin",
+      "chapter": "Sign in",
+      "text": "Type the email and password you signed up with, then click Sign in to open your notes.",
+      "before": [{ "goto": "${env:DEMO_URL}" }],
+      "steps": [
+        { "fill": "#email", "text": "ama@example.com" },
+        { "fill": "#password", "text": "not-a-real-password", "delay": 30 },
+        { "click": { "text": "Sign in", "in": "button" } }
+      ]
+    },
+    {
+      "id": "board",
+      "chapter": "Your notes",
+      "text": "Your notes appear as cards. The newest one is always first.",
+      "steps": [
+        { "spot": "#notes", "ms": 3200 },
+        { "hover": "#notes li:first-child" }
+      ]
+    },
+    {
+      "id": "new",
+      "chapter": "Add a note",
+      "text": "To add one, click New note, give it a title, and choose a colour.",
+      "steps": [
+        { "click": "#new" },
+        { "waitFor": "dialog[open]" },
+        { "fill": "#title", "text": "Book the venue" },
+        { "pick": "#colour", "text": "Blu" }
+      ]
+    },
+    {
+      "id": "save",
+      "text": "Click Save. The note goes to the top of the board.",
+      "steps": [
+        { "click": { "text": "Save", "in": "button", "within": "dialog[open]" } },
+        { "waitGone": "dialog[open]" },
+        { "spot": "#notes li:first-child", "ms": 2600 }
+      ]
+    },
+    {
+      "id": "outro",
+      "card": "end",
+      "headline": "You're all set",
+      "note": "Pocket Notes is a demo site that ships with voiceover-tutorials.",
+      "text": "That's all it takes. Thanks for watching."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# working files and outputs of any project
+.voiceover/
+out/
+# your own voice recordings stay on your machine
+voice/
+node_modules/
+.DS_Store
+Thumbs.db

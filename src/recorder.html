@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Record your voice-over</title>
+<style>
+  :root { --accent: #ff5a1f; --bg: #0c0c0e; --card: #17171b; --line: #27272d; --muted: #9c9ca6; --ok: #3ccf7a; --bad: #ff7070; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: #f3f3f5; font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: rgba(12, 12, 14, .95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+  .bar { max-width: 960px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; font-weight: 750; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meter { width: 120px; height: 10px; border-radius: 6px; background: #232329; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ok), #ffd23c 70%, #ff4d4d); }
+  .count { color: var(--muted); font-weight: 650; white-space: nowrap; }
+  .count b { color: #fff; }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 20px calc(40px + env(safe-area-inset-bottom)); }
+  .tips { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; color: var(--muted); margin: 0 0 20px; }
+  .tips strong { color: #fff; }
+  .tips ul { margin: 8px 0 0; padding-left: 20px; }
+  .group { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 26px 4px 10px; }
+  .line { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 12px; display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: start; }
+  .line.current { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .line.done { border-left: 4px solid var(--ok); }
+  textarea { width: 100%; resize: none; overflow: hidden; min-height: 44px; background: transparent; border: 1px solid transparent; border-radius: 10px; color: #fff; font-family: inherit; font-size: 20px; font-weight: 600; line-height: 1.45; padding: 4px 6px; }
+  textarea:hover, textarea:focus { border-color: var(--line); outline: none; background: #111114; }
+  .status { font-size: 14px; color: var(--muted); margin: 4px 6px 0; min-height: 20px; }
+  .status.ok { color: var(--ok); }
+  .status.bad { color: var(--bad); }
+  .buttons { display: flex; flex-direction: column; gap: 8px; min-width: 132px; }
+  button { font-family: inherit; font-size: 16px; font-weight: 700; border-radius: 12px; border: 1px solid var(--line); background: #232329; color: #fff; padding: 11px 14px; cursor: pointer; touch-action: manipulation; }
+  button:hover { border-color: #3c3c44; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button.rec { background: var(--accent); border-color: var(--accent); }
+  button.rec.on { background: #d42f2f; border-color: #d42f2f; animation: pulse 1s infinite; }
+  button:disabled { opacity: .4; cursor: default; }
+  .finish { display: none; margin-top: 18px; text-align: center; border: 1px solid var(--ok); border-radius: 16px; padding: 22px; }
+  .finish p { margin: 0 0 14px; color: var(--ok); font-weight: 700; font-size: 19px; }
+  .finish button { background: var(--ok); border-color: var(--ok); color: #06200f; padding: 13px 26px; }
+  .finish .why { color: var(--bad); font-weight: 600; font-size: 15px; margin: 12px 0 0; }
+  .finished { color: var(--ok); font-weight: 700; text-align: center; padding: 40px 10px; font-size: 20px; }
+  kbd { background: #27272d; border-radius: 6px; padding: 1px 7px; font-size: 14px; color: #fff; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(212, 47, 47, .25); } }
+  @media (max-width: 680px) {
+    .bar { padding: 10px 14px; gap: 10px; }
+    h1 { font-size: 17px; flex-basis: 100%; }
+    main { padding: 14px; }
+    .line { grid-template-columns: 1fr; }
+    .buttons { flex-direction: row; }
+    .buttons button { flex: 1; padding: 15px; font-size: 18px; }
+    .kbd-tip { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { button.rec.on { animation: none; } }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1 id="title">Record your voice-over</h1>
+  <div class="meter" role="img" aria-label="Microphone level"><i id="level"></i></div>
+  <span class="count" id="count" aria-live="polite">Loading…</span>
+</div></header>
+<main id="main">
+  <section class="tips">
+    <strong>Record each line, in any order.</strong> Tap <strong>Record</strong>, read the line, then tap <strong>Stop</strong><span class="kbd-tip"> (or press <kbd>Space</kbd>)</span>. Each take saves straight away. Use <strong>Play</strong> to check it and <strong>Record again</strong> to replace it.
+    <ul>
+      <li>A quiet room, notifications off, about a hand's width from the microphone. The level bar should touch yellow when you speak, never red.</li>
+      <li>Leave half a second of silence before and after each line. It gets trimmed.</li>
+      <li>Speak at an easy pace. The video is cut to your timing.</li>
+      <li>You can reword a line before recording it; the subtitles follow your words.</li>
+    </ul>
+  </section>
+  <div id="list"></div>
+  <section class="finish" id="finish">
+    <p>Every line is recorded.</p>
+    <button type="button" id="finish-btn">I'm done</button>
+    <p class="why" id="finish-why" role="alert"></p>
+  </section>
+</main>
+<script nonce="__NONCE__">
+'use strict';
+const KEY = new URLSearchParams(location.search).get('k') || '';
+const api = (path, params = {}) => `${path}?${new URLSearchParams({ k: KEY, ...params })}`;
+const MIME = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm']
+  .find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+
+let lines = [];
+let have = {};
+let current = 0;
+let stream = null;
+let recorder = null;
+const local = {};
+
+// grow each text box to show the whole line, so nothing is hidden while reading it
+function fit(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = `${ta.scrollHeight + 2}px`;
+}
+addEventListener('resize', () => document.querySelectorAll('textarea').forEach(fit));
+
+function setStatus(id, text, kind = '') {
+  const s = $(`#line-${id} .status`);
+  s.textContent = text;
+  s.className = `status ${kind}`;
+}
+
+function select(i, scroll = true) {
+  current = i;
+  document.querySelectorAll('.line').forEach((n, k) => n.classList.toggle('current', k === i));
+  if (scroll) $(`#line-${lines[i].id}`).scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function updateCount() {
+  const n = lines.filter((l) => have[l.id]).length;
+  const c = $('#count');
+  c.textContent = '';
+  c.append(el('b', { textContent: String(n) }), ` of ${lines.length} recorded`);
+  $('#finish').style.display = n === lines.length ? 'block' : 'none';
+}
+
+async function load() {
+  const r = await fetch(api('status'));
+  if (!r.ok) { $('#count').textContent = 'This link has expired. Restart the recorder.'; return; }
+  const data = await r.json();
+  lines = data.lines;
+  have = data.have;
+  $('#title').textContent = `Voice-over: ${data.title}`;
+  if (/^#[0-9a-f]{6}$/i.test(data.accent || '')) document.documentElement.style.setProperty('--accent', data.accent);
+  document.title = `Record · ${data.title}`;
+  const list = $('#list');
+  let group = null;
+  lines.forEach((line, i) => {
+    const label = line.card === 'title' ? 'Opening' : line.card === 'end' ? 'Closing' : line.chapter;
+    if (label && label !== group) { group = label; list.append(el('h2', { className: 'group', textContent: label })); }
+    const text = el('textarea', { value: (have[line.id] && have[line.id].text) || line.text, spellcheck: true, ariaLabel: `Line ${i + 1}` });
+    const rec = el('button', { type: 'button', className: 'rec', textContent: have[line.id] ? 'Record again' : 'Record' });
+    const play = el('button', { type: 'button', className: 'play', textContent: 'Play', disabled: !have[line.id] });
+    rec.addEventListener('click', () => toggle(i));
+    play.addEventListener('click', () => playTake(line.id));
+    const card = el('section', { className: `line${have[line.id] ? ' done' : ''}`, id: `line-${line.id}` },
+      el('div', {}, text, el('p', { className: 'status' })),
+      el('div', { className: 'buttons' }, rec, play));
+    card.addEventListener('focusin', () => select(i, false));
+    list.append(card);
+    fit(text);
+    text.addEventListener('input', () => fit(text));
+    if (have[line.id]) setStatus(line.id, 'Recorded ✓', 'ok');
+  });
+  const first = lines.findIndex((l) => !have[l.id]);
+  select(first < 0 ? 0 : first, false);
+  updateCount();
+}
+
+async function microphone() {
+  if (stream) return stream;
+  stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false, channelCount: 1 } });
+  const ctx = new AudioContext();
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+  const bar = $('#level');
+  const tick = () => {
+    analyser.getFloatTimeDomainData(buf);
+    let peak = 0;
+    for (const v of buf) peak = Math.max(peak, Math.abs(v));
+    bar.style.width = `${Math.min(100, Math.sqrt(peak) * 110)}%`;
+    requestAnimationFrame(tick);
+  };
+  tick();
+  try { await navigator.wakeLock?.request('screen'); } catch { /* optional */ }
+  return stream;
+}
+
+async function toggle(i) {
+  if (recorder && recorder.state === 'recording') { recorder.stop(); return; }
+  select(i);
+  const { id } = lines[i];
+  if (!window.MediaRecorder || !navigator.mediaDevices) { setStatus(id, 'This browser cannot record audio here. Use a current Chrome, Safari or Firefox.', 'bad'); return; }
+  try { await microphone(); } catch { setStatus(id, 'No microphone access. Allow the microphone for this page in the browser settings, then try again.', 'bad'); return; }
+  const chunks = [];
+  recorder = new MediaRecorder(stream, MIME ? { mimeType: MIME, audioBitsPerSecond: 128000 } : {});
+  recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => upload(i, new Blob(chunks, { type: (recorder.mimeType || MIME || 'audio/webm').split(';')[0] }));
+  recorder.start();
+  // one take at a time: the other Record buttons wait until this one stops
+  document.querySelectorAll('.rec').forEach((x) => { x.disabled = x !== $(`#line-${id} .rec`); });
+  const b = $(`#line-${id} .rec`);
+  b.textContent = 'Stop';
+  b.classList.add('on');
+  setStatus(id, 'Recording… tap Stop when you finish.');
+}
+
+async function upload(i, blob, attempt = 1) {
+  const { id } = lines[i];
+  const b = $(`#line-${id} .rec`);
+  b.textContent = 'Record again';
+  b.classList.remove('on');
+  document.querySelectorAll('.rec').forEach((x) => { x.disabled = false; });
+  if (blob.size < 1500) { setStatus(id, 'That take was empty. Try again.', 'bad'); return; }
+  if (local[id]) URL.revokeObjectURL(local[id]);
+  local[id] = URL.createObjectURL(blob);
+  setStatus(id, 'Saving…');
+  const text = $(`#line-${id} textarea`).value;
+  let r = null;
+  try {
+    r = await fetch(api('upload', { id }), { method: 'POST', body: blob, headers: { 'Content-Type': blob.type, 'X-Line-Text': encodeURIComponent(text) } });
+  } catch { r = null; }
+  if (!r || !r.ok) {
+    if (attempt < 3) { setTimeout(() => upload(i, blob, attempt + 1), 1200 * attempt); setStatus(id, 'Saving failed, trying again…', 'bad'); return; }
+    setStatus(id, 'Could not save. Is the recorder still running on the computer?', 'bad');
+    return;
+  }
+  have[id] = { text };
+  $(`#line-${id}`).classList.add('done');
+  $(`#line-${id} .play`).disabled = false;
+  setStatus(id, 'Recorded ✓  Play it to check, or record again.', 'ok');
+  updateCount();
+  const next = lines.findIndex((l, k) => k > i && !have[l.id]);
+  if (next >= 0) select(next);
+}
+
+function playTake(id) {
+  new Audio(local[id] || api('take', { id, t: Date.now() })).play().catch(() => setStatus(id, 'Could not play this take.', 'bad'));
+}
+
+$('#finish-btn').addEventListener('click', async () => {
+  const r = await fetch(api('finish'), { method: 'POST' }).catch(() => null);
+  if (r && r.ok) {
+    stream?.getTracks().forEach((t) => t.stop());
+    $('#main').replaceChildren(el('p', { className: 'finished', textContent: 'Thank you. Every take is saved on the computer; you can close this page.' }));
+    return;
+  }
+  const body = r ? await r.json().catch(() => ({})) : {};
+  $('#finish-why').textContent = body.missing
+    ? `Still to record: ${body.missing.length} line${body.missing.length > 1 ? 's' : ''}.`
+    : 'The computer did not answer. Is the recorder still running?';
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !['TEXTAREA', 'BUTTON'].includes(e.target.tagName)) { e.preventDefault(); toggle(current); }
+});
+
+load();
+</script>
+</body>
+</html>

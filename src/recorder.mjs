@@ -12,6 +12,7 @@ import { CONTENT_TYPE, UPLOAD_TYPES, matchTakes, readTexts } from './takes.mjs';
 import { UserError, lanAddresses } from './util.mjs';
 
 const PAGE = new URL('./recorder.html', import.meta.url);
+const STUDIO3D = new URL('./ui/studio3d.js', import.meta.url);
 const MAX_BYTES = 25 * 1024 * 1024;
 
 /** Addresses worth showing: real adapters, or the virtual ones if nothing else exists. */
@@ -67,7 +68,8 @@ export async function startRecorder({ plan, takesDir, mode = 'computer', port = 
     if (req.method === 'GET' && url.pathname === '/') {
       if (!seen.has(from)) { seen.add(from); onEvent({ type: 'connected', address: from }); }
       const nonce = randomBytes(16).toString('base64');
-      const html = readFileSync(PAGE, 'utf8').replaceAll('__NONCE__', nonce);
+      const html = readFileSync(PAGE, 'utf8').replaceAll('__NONCE__', nonce)
+        .replace('/*__STUDIO3D__*/', () => readFileSync(STUDIO3D, 'utf8'));   // the 3D microphone, inline under the same nonce
       return send(res, 200, html, 'text/html; charset=utf-8', {
         'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
         'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',

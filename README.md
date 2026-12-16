@@ -4,6 +4,18 @@ Make a narrated, screen-recorded MP4 tutorial of any website, **in your own voic
 
 Write down what you want to say, line by line, and what should happen on screen while you say it. Then read each line into your phone. voiceover-tutorials films the site in a fresh browser and fits each part of the picture to the length of your recording. It draws a visible cursor, click ripples and highlight rings, and adds chapter titles, a title card and a closing card, subtitles and chapter markers.
 
+<p align="center">
+  <img src="docs/recorder-phone.jpg" alt="The recording page on a phone: a 3D studio microphone above the line to read and a large red Record button" width="260">
+  &nbsp;
+  <img src="docs/title-card.jpg" alt="A video's title card: the title, its chapters, and a 3D microphone lit in the brand colour" width="540">
+</p>
+
+- **The recording page** shows a 3D studio microphone that glows and pulses with your voice. Below it, the line to read is set in large type like a teleprompter, with one big button to record.
+- **Every video** opens and closes on a card with the same microphone turning in your brand colour.
+- **The review page** puts the stills on a 3D carousel next to the video. Click any line to play it from there.
+
+The 3D is drawn with plain WebGL: no libraries, nothing to download. Without WebGL the pages show a simple glowing orb instead, and they respect your device's "reduce motion" setting.
+
 There are four voice options:
 
 | Mode | You get |
@@ -165,6 +177,13 @@ voiceover clean <dir>            delete working files
 2. Chrome is driven through the DevTools Protocol. It films with `Page.startScreencast`, which time-stamps every frame. The cursor, ripples and highlights are drawn in the page's top layer, so they stay visible above modal dialogs.
 3. Frames are placed on an exact 30 fps grid by their real timestamps, not by adding rounded frame durations. This keeps the picture in sync with the voice over long videos.
 4. ffmpeg mixes the takes at their start times, normalises loudness to −16 LUFS, burns the subtitles (or adds them as a switchable track), and adds chapter markers.
+5. The 3D microphone and carousel come from one small WebGL renderer (`src/ui/studio3d.js`). It builds its models from revolved profiles, and its shaders draw the studio lighting, the woven grille and the glow.
+
+## Review before you share
+
+![The review page: stills of every line on a 3D carousel above the video and a list of lines with their words](docs/review.jpg)
+
+`voiceover make` ends by writing a review page. It shows one still per line, taken as the line finishes, next to the words. Check that every picture shows what its sentence says. Lines where the actions ran longer than the words are flagged, because the video pauses there.
 
 ## Status
 
